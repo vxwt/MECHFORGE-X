@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MECHFORGE X</title>
+<meta name="description" content="MECHFORGE X, a 3D studio in the browser"><meta name="theme-color" content="#141518">
+<style>html,body{margin:0;height:100%;background:#141518;color:#dadce1;font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+main{min-height:100%;box-sizing:border-box;display:grid;place-content:center;justify-items:center;gap:18px;padding:24px;text-align:center}
+b{font-size:22px;letter-spacing:.02em}b i{font-style:normal;color:#ff8a3c}progress{width:min(280px,70vw);height:6px;border:0;border-radius:3px;overflow:hidden;background:#2f333a;accent-color:#ff7a1a}
+progress::-webkit-progress-bar{background:#2f333a}progress::-webkit-progress-value{background:#ff7a1a}progress::-moz-progress-bar{background:#ff7a1a}
+p{margin:0;max-width:34em;color:#a9aeb8;overflow-wrap:anywhere}button{font:inherit;color:#141518;background:#ff8a3c;border:0;border-radius:8px;padding:10px 20px}</style></head>
+<body><main><b>MECHFORGE <i>X</i></b><progress max="100" value="0" aria-label="Loading"></progress><p role="status">Loading…</p></main>
+<script>
+(() => {
+const FILES = {"projects1": {"file": "mfx-projects-1.js", "id": "5ad0cf0b3454", "size": 2883670, "has": ["Plant-Water-Monitor", "Lotluma", "Pattyhoof", "Voltram", "Eleven-Pickaxes"]}, "projects2": {"file": "mfx-projects-2.js", "id": "05de3e1ca00a", "size": 10822686, "has": ["Clockhand-Shore", "Mini-Guardians"]}, "pictures": {"file": "mfx-pictures.js", "id": "e950a38a1572", "size": 13087979}, "code": {"file": "mfx-code.js", "id": "843f4f0a3591", "size": 4441133}};
+const bar = document.querySelector('progress'), text = document.querySelector('p'), got = {}, have = {}, web = location.protocol.startsWith('http');
+const start = ['pictures', 'code'], total = start.reduce((n, k) => n + FILES[k].size, 0);
+const show = () => { bar.value = 100 * start.reduce((n, k) => n + Math.min(got[k] || 0, FILES[k].size), 0) / total; };
+const url = k => FILES[k].file + (web ? '?v=' + FILES[k].id : '');
+window.packed = null;
+window.projects = {};
+// every file calls this when it has run
+window.mfxHave = (k, id) => { have[k] = id; };
+const missing = k => Error('The file ' + FILES[k].file + ' is missing. Upload it next to index.html.');
+const run = (k, src) => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = () => { s.remove(); have[k] === FILES[k].id ? ok() : no(Error('The file ' + FILES[k].file + (have[k] ? ' belongs to another version' : ' is not complete') + '. Upload all the files again.')); }; s.onerror = () => no(missing(k)); document.head.append(s); });
+const read = async (k, step) => {
+  let r; try { r = await fetch(url(k)); } catch (e) { throw Error('No connection. Check the internet and try again.'); }
+  if (r.status === 404) throw missing(k); if (!r.ok) throw Error('The host answered ' + r.status + ' for ' + FILES[k].file + '. Try again in a minute.');
+  if (!step || !r.body) return r.blob();
+  const from = r.body.getReader(), parts = []; let n = 0;
+  try { for (;;) { const { value, done } = await from.read(); if (done) break; parts.push(value); step(n += value.length); } } catch (e) { throw Error('The connection stopped. Try again.'); }
+  return new Blob(parts, { type: 'text/javascript' });
+};
+const bring = async (k, step) => { if (have[k] === FILES[k].id) return; if (!web) { await run(k, url(k)); step?.(FILES[k].size); return; } const u = URL.createObjectURL(await read(k, step)); try { await run(k, u); } finally { URL.revokeObjectURL(u); } };
+// ready-made projects come after the start; opening one waits for its file
+const later = {}, part = k => later[k] ||= bring(k).catch(e => { delete later[k]; throw e; });
+window.mfxProject = name => { const k = Object.keys(FILES).find(q => FILES[q].has?.includes(name)); return k ? part(k) : null; };
+// the whole website as one file again, for "Download a copy of the website"
+window.mfxSource = async () => { if (!web) throw Error('Open the website from its address to download a copy.'); const T = []; for (const k of Object.keys(FILES)) if (k !== 'code') T.push(await (await read(k)).text()); T.push(await (await read('code')).text()); return '\nwindow.packed=null;\nwindow.projects={};\n' + T.join('\n'); };
+window.mfxOpen = page => { const keep = [...document.querySelectorAll('meta[name^="mechforge-"]')].map(q => q.outerHTML).join(''), go = () => { document.open(); document.write('<!doctype html><meta charset=utf-8>' + keep + page); document.close(); setTimeout(async () => { for (const k of Object.keys(FILES)) if (FILES[k].has) await part(k).catch(() => { }); }, 1500); }; window.accountReady.then(go, go); };
+(async () => {
+  try {
+    const step = k => n => { got[k] = n; show(); };
+    if (web) { const L = await Promise.all(start.map(k => read(k, step(k)))); text.textContent = 'Starting…'; for (const [i, k] of start.entries()) { const u = URL.createObjectURL(L[i]); await run(k, u); URL.revokeObjectURL(u); } }
+    else for (const k of start) await bring(k, step(k));
+  } catch (e) { bar.remove(); text.textContent = e.message; text.setAttribute('role', 'alert'); const b = document.createElement('button'); b.textContent = 'Try again'; b.onclick = () => location.reload(); text.after(b); }
+})();
+})();
+</script></body></html>
