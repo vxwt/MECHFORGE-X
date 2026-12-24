@@ -9,7 +9,7 @@ p{margin:0;max-width:34em;color:#a9aeb8;overflow-wrap:anywhere}button{font:inher
 <body><main><b>MECHFORGE <i>X</i></b><progress max="100" value="0" aria-label="Loading"></progress><p role="status">Loading…</p></main>
 <script>
 (() => {
-const FILES = {"projects1": {"file": "mfx-projects-1.js", "id": "5ad0cf0b3454", "size": 2883670, "has": ["Plant-Water-Monitor", "Lotluma", "Pattyhoof", "Voltram", "Eleven-Pickaxes"]}, "projects2": {"file": "mfx-projects-2.js", "id": "05de3e1ca00a", "size": 10822686, "has": ["Clockhand-Shore", "Mini-Guardians"]}, "pictures": {"file": "mfx-pictures.js", "id": "e950a38a1572", "size": 13087979}, "code": {"file": "mfx-code.js", "id": "843f4f0a3591", "size": 4441133}};
+const FILES = {"projects1": {"file": "mfx-projects-1.js", "id": "5ad0cf0b3454", "size": 2883670, "has": ["Plant-Water-Monitor", "Lotluma", "Pattyhoof", "Voltram", "Eleven-Pickaxes"]}, "projects2": {"file": "mfx-projects-2.js", "id": "05de3e1ca00a", "size": 10822686, "has": ["Clockhand-Shore", "Mini-Guardians"]}, "pictures": {"file": "mfx-pictures.js", "id": "e950a38a1572", "size": 13087979}, "code": {"file": "mfx-code.js", "id": "67006ff04545", "size": 4444181}};
 const bar = document.querySelector('progress'), text = document.querySelector('p'), got = {}, have = {}, web = location.protocol.startsWith('http');
 const start = ['pictures', 'code'], total = start.reduce((n, k) => n + FILES[k].size, 0);
 const show = () => { bar.value = 100 * start.reduce((n, k) => n + Math.min(got[k] || 0, FILES[k].size), 0) / total; };
